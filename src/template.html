@@ -279,11 +279,6 @@
       background: linear-gradient(135deg, #e7a92f, #ffe08a);
     }
 
-    .btn-next {
-      background: rgba(20, 42, 74, 0.72);
-      border-style: dashed;
-    }
-
     .sub-note {
       margin: 0;
       font-size: 0.83rem;
@@ -411,18 +406,34 @@
       font-weight: 700;
     }
 
-    #btn-download {
+    .result-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .result-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      width: 100%;
+    }
+
+    @media (max-width: 420px) {
+      .result-actions {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    #btn-download,
+    #btn-share {
       width: 100%;
       justify-content: center;
       text-align: center;
     }
 
-    .next-card {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
+    .share-note {
+      min-height: 2.6em;
     }
 
     .app-footer {
@@ -548,12 +559,15 @@
               </div>
             </div>
           </div>
-          <a id="btn-download" class="download-link btn-primary" aria-disabled="true" tabindex="-1">下載成品</a>
-        </div>
-
-        <div class="panel next-card">
-          <button id="btn-next" class="btn btn-next" type="button">下一位朋友</button>
-          <span class="sub-note">按「下一位朋友」會清除畫面上嘅資料，已下載檔案仍會保留。</span>
+          <div class="result-footer">
+            <div class="result-actions">
+              <a id="btn-download" class="download-link btn-primary" aria-disabled="true" tabindex="-1">下載成品</a>
+              <button id="btn-share" class="btn" type="button" disabled>分享成品</button>
+            </div>
+            <p id="share-support-note" class="sub-note share-note" role="status" aria-live="polite">
+              完成匯出後可直接下載，或於手機按「分享成品」傳送到通訊軟件。
+            </p>
+          </div>
         </div>
       </section>
     </div>

@@ -279,11 +279,6 @@
       background: linear-gradient(135deg, #e7a92f, #ffe08a);
     }
 
-    .btn-next {
-      background: rgba(20, 42, 74, 0.72);
-      border-style: dashed;
-    }
-
     .sub-note {
       margin: 0;
       font-size: 0.83rem;
@@ -411,18 +406,34 @@
       font-weight: 700;
     }
 
-    #btn-download {
+    .result-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .result-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      width: 100%;
+    }
+
+    @media (max-width: 420px) {
+      .result-actions {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    #btn-download,
+    #btn-share {
       width: 100%;
       justify-content: center;
       text-align: center;
     }
 
-    .next-card {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
+    .share-note {
+      min-height: 2.6em;
     }
 
     .app-footer {
@@ -548,12 +559,15 @@
               </div>
             </div>
           </div>
-          <a id="btn-download" class="download-link btn-primary" aria-disabled="true" tabindex="-1">下載成品</a>
-        </div>
-
-        <div class="panel next-card">
-          <button id="btn-next" class="btn btn-next" type="button">下一位朋友</button>
-          <span class="sub-note">按「下一位朋友」會清除畫面上嘅資料，已下載檔案仍會保留。</span>
+          <div class="result-footer">
+            <div class="result-actions">
+              <a id="btn-download" class="download-link btn-primary" aria-disabled="true" tabindex="-1">下載成品</a>
+              <button id="btn-share" class="btn" type="button" disabled>分享成品</button>
+            </div>
+            <p id="share-support-note" class="sub-note share-note" role="status" aria-live="polite">
+              完成匯出後可直接下載，或於手機按「分享成品」傳送到通訊軟件。
+            </p>
+          </div>
         </div>
       </section>
     </div>
@@ -577,8 +591,7 @@ function normalizeRecipientName(raw) {
   };
 }
 
-const RESERVED_WINDOWS_NAMES = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
-function sanitizeFilenamePart(displayName) {
+const RESERVED_WINDOWS_NAMES = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;function sanitizeFilenamePart(displayName) {
   const { trimmed } = normalizeRecipientName(displayName);
   if (!trimmed) return "Friend";
 
@@ -604,8 +617,7 @@ function sanitizeFilenamePart(displayName) {
   }
 
   return safe;
-}
-function createRevisionTracker() {
+}function createRevisionTracker() {
   const counts = new Map();
 
   function makeKey(displayName, ext) {
@@ -642,8 +654,7 @@ function createRevisionTracker() {
 
 // === christmasAudioAsset.js ===
 // Fresh 11.000s Christmas celesta/music-box instrumental generated via ComfyUI YuE2 (seed 20261223).
-// 48 kHz stereo, 11 seconds (528,000 samples). The MP4 edit list removes the AAC encoder's 1024-sample priming.
-const CHRISTMAS_AUDIO_SPEC = {
+// 48 kHz stereo, 11 seconds (528,000 samples). The MP4 edit list removes the AAC encoder's 1024-sample priming.const CHRISTMAS_AUDIO_SPEC = {
   sampleRate: 48000,
   channels: 2,
   frameSamples: 1024,
@@ -707,8 +718,7 @@ const IDENTITY_MATRIX = new Uint8Array([
   ...u32(0x00010000), 0, 0, 0, 0, 0, 0, 0, 0,
   0, 0, 0, 0, ...u32(0x00010000), 0, 0, 0, 0,
   0, 0, 0, 0, 0, 0, 0, 0, ...u32(0x40000000)
-]);
-function decodeBase64Bytes(b64) {
+]);function decodeBase64Bytes(b64) {
   if (typeof atob === "function") {
     const bin = atob(b64);
     const out = new Uint8Array(bin.length);
@@ -716,8 +726,7 @@ function decodeBase64Bytes(b64) {
     return out;
   }
   return new Uint8Array(Buffer.from(b64, "base64"));
-}
-function buildAudioTrackFromSpec(spec) {
+}function buildAudioTrackFromSpec(spec) {
   return {
     sampleRate: spec.sampleRate,
     channels: spec.channels,
@@ -728,8 +737,7 @@ function buildAudioTrackFromSpec(spec) {
     frameSizes: spec.frameSizes,
     aacData: decodeBase64Bytes(spec.aacDataBase64)
   };
-}
-function muxH264ToMp4({
+}function muxH264ToMp4({
   width,
   height,
   fps = 24,
@@ -1031,8 +1039,7 @@ function addRamp(palette, colors, steps) {
       lerp(c0[2], c1[2], frac)
     ]);
   }
-}
-function buildChristmasPalette() {
+}function buildChristmasPalette() {
   const pal = [];
 
   // Exact key scene colors first (16)
@@ -1214,8 +1221,7 @@ function writeSubBlocks(out, data) {
     off += chunk;
   }
   out.push(0); // block terminator
-}
-function createGifEncoder({ width, height, delayMs = 50 }) {
+}function createGifEncoder({ width, height, delayMs = 50 }) {
   const palette = buildChristmasPalette();
   const lut = buildRgbLut(palette);
   const delayCs = Math.max(1, Math.round(delayMs / 10)); // GIF uses 1/100s units
@@ -1321,19 +1327,7 @@ function createGifEncoder({ width, height, delayMs = 50 }) {
 
 // === sceneEngine.js ===
 // ASCII tree growth and automatic envelope reveal.
-// Shared identically by live preview, 720x720 MP4 exporter, and 480x480 GIF exporter.
-const DURATION_SEC = 11;
-const MP4_SIZE = 720;
-const MP4_FPS = 24;
-const MP4_FRAMES = DURATION_SEC * MP4_FPS;
-const GIF_SIZE = 480;
-const GIF_FPS = 20;
-const GIF_FRAMES = DURATION_SEC * GIF_FPS;
-const STILL_INSPECT_SEC = 9.0;
-const STILL_TREE_SEC = 6.7;
-const MONO_FONT = "'Cascadia Mono', 'Consolas', 'Courier New', monospace";
-const NAME_FONT_FAMILY = "'Noto Sans TC', 'Microsoft JhengHei', 'PingFang TC', 'Segoe UI', system-ui, sans-serif";
-const GREETING_SCRIPT_FONT = "'Brush Script MT', 'Segoe Script', 'Lucida Handwriting', 'Gabriola', cursive";
+// Shared identically by live preview, 720x720 MP4 exporter, and 480x480 GIF exporter.const DURATION_SEC = 11;const MP4_SIZE = 720;const MP4_FPS = 24;const MP4_FRAMES = DURATION_SEC * MP4_FPS;const GIF_SIZE = 480;const GIF_FPS = 20;const GIF_FRAMES = DURATION_SEC * GIF_FPS;const STILL_INSPECT_SEC = 9.0;const STILL_TREE_SEC = 6.7;const MONO_FONT = "'Cascadia Mono', 'Consolas', 'Courier New', monospace";const NAME_FONT_FAMILY = "'Noto Sans TC', 'Microsoft JhengHei', 'PingFang TC', 'Segoe UI', system-ui, sans-serif";const GREETING_SCRIPT_FONT = "'Brush Script MT', 'Segoe Script', 'Lucida Handwriting', 'Gabriola', cursive";
 
 // Safe margins & layout ratios
 const TREE_TOP_RATIO = 0.089;
@@ -1365,28 +1359,22 @@ const ORNAMENT_COLORS = [
   { rgb: [255, 81, 102], hex: "#ff5166", glow: "rgba(255, 81, 102, 0.58)" },
   { rgb: [95, 202, 255], hex: "#5fcaff", glow: "rgba(95, 202, 255, 0.58)" },
   { rgb: [255, 114, 140], hex: "#ff728c", glow: "rgba(255, 114, 140, 0.58)" }
-];
-function createRng(seed) {
+];function createRng(seed) {
   let s = seed >>> 0;
   return () => {
     s = (s * 1664525 + 1013904223) >>> 0;
     return s / 4294967296;
   };
-}
-function clamp(v, lo, hi) {
+}function clamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;
-}
-function smoothstep(edge0, edge1, x) {
+}function smoothstep(edge0, edge1, x) {
   const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
   return t * t * (3 - 2 * t);
-}
-function lerp(a, b, t) {
+}function lerp(a, b, t) {
   return a + (b - a) * t;
-}
-function computeRotationAngle(timeSec) {
+}function computeRotationAngle(timeSec) {
   return 0.6 + timeSec * 14 * Math.PI / 180;
-}
-function computePhaseWeights(timeSec, mode = "mp4") {
+}function computePhaseWeights(timeSec, mode = "mp4") {
   const t = clamp(timeSec, 0, DURATION_SEC);
   let phase = "snow";
   if (t >= 8.2) phase = "greeting";
@@ -1409,8 +1397,7 @@ function computePhaseWeights(timeSec, mode = "mp4") {
 
 function boughEdgeOffset(a, t) {
   return t * t * (0.014 * Math.cos(9 * a) + 0.007 * Math.sin(15 * a) + 0.005 * Math.cos(5 * a));
-}
-function buildTreeParticles() {
+}function buildTreeParticles() {
   const rng = createRng(20261221);
   const points = [];
   let idCounter = 0;
@@ -1547,8 +1534,7 @@ function buildTreeParticles() {
   }
 
   return points;
-}
-function buildSnowflakes() {
+}function buildSnowflakes() {
   const rng = createRng(994411);
   const glyphs = ["*", "·", "+", "•", "❄"];
   const flakes = [];
@@ -1567,8 +1553,7 @@ function buildSnowflakes() {
     });
   }
   return flakes;
-}
-function projectTreePoint(p, angle, size) {
+}function projectTreePoint(p, angle, size) {
   const theta = p.theta + angle;
   const sinB = Math.sin(theta);
   const depthNorm = Math.cos(theta);
@@ -1644,8 +1629,7 @@ function getTreePointStyle(p, depthNorm, sinB, timeSec, canonicalFontPx) {
     isOrnament: true,
     visible: true
   };
-}
-function buildNamePlan(trimmedName, createCanvasFn) {
+}function buildNamePlan(trimmedName, createCanvasFn) {
   if (!trimmedName) return { valid: false, reason: "empty" };
 
   const ctx = createCanvasFn(1, 1).getContext("2d");
@@ -1914,8 +1898,7 @@ function getGreetingAsciiMatrices(ctx) {
     })
   };
   return cachedGreetingMatrices;
-}
-function drawStaticBackground(ctx, size) {
+}function drawStaticBackground(ctx, size) {
   ctx.clearRect(0, 0, size, size);
 
   const skyGrad = ctx.createLinearGradient(0, 0, 0, size);
@@ -2450,8 +2433,7 @@ function drawEnvelope(ctx, size, weights, plan) {
     drawAsciiWaxSeal(ctx, 0, tip - 4, Math.max(0, 1 - flap));
   }
   ctx.restore();
-}
-function renderSceneAt({ ctx, bgCanvas, size, timeSec, mode, particles, snowflakes, namePlan }) {
+}function renderSceneAt({ ctx, bgCanvas, size, timeSec, mode, particles, snowflakes, namePlan }) {
   const weights = computePhaseWeights(timeSec, mode);
   const scale = size / MP4_SIZE;
   const angle = computeRotationAngle(timeSec);
@@ -2516,8 +2498,7 @@ function withTimeout(promise, ms, label) {
     promise,
     new Promise((_, reject) => setTimeout(() => reject(new Error(`${label} timeout`)), ms))
   ]);
-}
-async function findSupportedMp4Config() {
+}async function findSupportedMp4Config() {
   if (typeof VideoEncoder === "undefined" || typeof VideoFrame === "undefined") {
     return null;
   }
@@ -2541,8 +2522,7 @@ async function findSupportedMp4Config() {
     }
   }
   return null;
-}
-async function exportMp4({
+}async function exportMp4({
   particles,
   snowflakes,
   namePlan,
@@ -2651,8 +2631,7 @@ async function exportMp4({
     fps: MP4_FPS,
     frameCount: MP4_FRAMES
   };
-}
-async function exportGif({
+}async function exportGif({
   particles,
   snowflakes,
   namePlan,
@@ -2713,6 +2692,55 @@ async function exportGif({
   };
 }
 
+// === shareUtils.js ===
+/**
+ * Build a File object suitable for navigator.share({ files: [...] }).
+ */
+function createShareFile(blob, filename, mimeType) {
+  if (!blob || typeof File !== "function") return null;
+  return new File([blob], filename, { type: mimeType });
+}
+
+/**
+ * Check whether the host browser supports Web Share API file sharing for the given File.
+ */
+function canShareFile(nav, file) {
+  if (!nav || typeof nav.share !== "function" || !file) {
+    return false;
+  }
+  if (typeof nav.canShare !== "function") {
+    return true;
+  }
+  try {
+    return Boolean(nav.canShare({ files: [file] }));
+  } catch (_err) {
+    return false;
+  }
+}
+
+/**
+ * Share an exported MP4/GIF File directly via the OS share sheet (no extra text/url
+ * fields so mobile messaging apps receive the media file attachment reliably).
+ */
+async function shareExportedFile(nav, { blob, filename, mimeType }) {
+  const file = createShareFile(blob, filename, mimeType);
+  if (!canShareFile(nav, file)) {
+    return { status: "unsupported" };
+  }
+  try {
+    await nav.share({ files: [file] });
+    return { status: "shared" };
+  } catch (err) {
+    if (err && err.name === "AbortError") {
+      return { status: "aborted" };
+    }
+    return {
+      status: "failed",
+      message: err && err.message ? err.message : ""
+    };
+  }
+}
+
 // === app.js ===
 (() => {
   "use strict";
@@ -2740,7 +2768,6 @@ async function exportGif({
   const btnExportMp4 = document.getElementById("btn-export-mp4");
   const btnExportGif = document.getElementById("btn-export-gif");
   const mp4SupportNote = document.getElementById("mp4-support-note");
-  const btnNext = document.getElementById("btn-next");
 
   const progressWrap = document.getElementById("progress-wrap");
   const progressText = document.getElementById("progress-text");
@@ -2753,6 +2780,8 @@ async function exportGif({
   const resultFilename = document.getElementById("result-filename");
   const resultMeta = document.getElementById("result-meta");
   const btnDownload = document.getElementById("btn-download");
+  const btnShare = document.getElementById("btn-share");
+  const shareSupportNote = document.getElementById("share-support-note");
 
   const liveAnnouncer = document.getElementById("live-announcer");
 
@@ -2776,7 +2805,8 @@ async function exportGif({
     lastRafTs: 0,
     rafId: 0,
     activeObjectUrl: null,
-    activeExport: null
+    activeExport: null,
+    activeExportBlob: null
   };
 
   function createOffscreenCanvas(w, h) {
@@ -2823,6 +2853,7 @@ async function exportGif({
       state.activeObjectUrl = null;
     }
     state.activeExport = null;
+    state.activeExportBlob = null;
     resultPanel.setAttribute("data-ready", "false");
     resultStatus.className = "sub-note";
     resultStatus.textContent = "尚未匯出成品";
@@ -2837,6 +2868,9 @@ async function exportGif({
     btnDownload.setAttribute("aria-disabled", "true");
     btnDownload.setAttribute("tabindex", "-1");
     btnDownload.textContent = "下載成品";
+    btnShare.disabled = true;
+    shareSupportNote.className = "sub-note share-note";
+    shareSupportNote.textContent = "完成匯出後可直接下載，或於手機按「分享成品」傳送到通訊軟件。";
     progressWrap.classList.remove("is-error-box");
     progressBar.style.width = "0%";
     progressBar.setAttribute("aria-valuenow", "0");
@@ -2865,11 +2899,11 @@ async function exportGif({
     const busy = state.isExporting;
 
     inputName.disabled = busy;
-    btnNext.disabled = busy;
     btnPlay.disabled = busy || !valid;
     btnReplay.disabled = busy || !valid;
     btnExportMp4.disabled = busy || !valid || !state.mp4Supported;
     btnExportGif.disabled = busy || !valid;
+    btnShare.disabled = busy || !state.activeExport || !state.activeExport.canShare;
 
     btnPlay.setAttribute("aria-pressed", String(state.isPlaying));
     if (state.isPlaying) {
@@ -3018,11 +3052,17 @@ async function exportGif({
           });
 
       const filename = revisionTracker.nextFilename(state.trimmedName, format);
+      const mimeType = format === "mp4" ? "video/mp4" : "image/gif";
+      const shareFile = createShareFile(result.blob, filename, mimeType);
+      const canShare = canShareFile(navigator, shareFile);
       const url = URL.createObjectURL(result.blob);
       state.activeObjectUrl = url;
+      state.activeExportBlob = result.blob;
       state.activeExport = {
         format,
         filename,
+        mimeType,
+        canShare,
         size: result.blob.size,
         width: result.width,
         height: result.height,
@@ -3059,6 +3099,14 @@ async function exportGif({
       btnDownload.removeAttribute("aria-disabled");
       btnDownload.setAttribute("tabindex", "0");
       btnDownload.textContent = "下載成品";
+      btnShare.disabled = !canShare;
+      if (canShare) {
+        shareSupportNote.className = "sub-note share-note is-ok";
+        shareSupportNote.textContent = "可按「分享成品」直接傳送到 WhatsApp、LINE 等通訊軟件。";
+      } else {
+        shareSupportNote.className = "sub-note share-note is-warn";
+        shareSupportNote.textContent = "此瀏覽器未支援系統直接分享檔案，請按「下載成品」（手機建議改用 Safari / Chrome 開啟）。";
+      }
       progressBar.style.width = "100%";
       progressBar.setAttribute("aria-valuenow", "100");
       progressText.textContent = `已完成製作：${filename}`;
@@ -3082,14 +3130,25 @@ async function exportGif({
     }
   }
 
-  function handleNextFriend() {
-    if (state.isExporting) return;
-    stopPlayback();
-    invalidateExport();
-    inputName.value = "";
-    applyNameInput({ fromInput: false });
-    inputName.focus();
-    announce("已清除畫面資料，請輸入下一位朋友嘅名或暱稱");
+  async function handleShareClick() {
+    if (state.isExporting || !state.activeExport || !state.activeExportBlob) return;
+    const outcome = await shareExportedFile(navigator, {
+      blob: state.activeExportBlob,
+      filename: state.activeExport.filename,
+      mimeType: state.activeExport.mimeType
+    });
+    if (outcome.status === "shared") {
+      shareSupportNote.className = "sub-note share-note is-ok";
+      shareSupportNote.textContent = "已開啟系統分享並送出成品。";
+      announce("已開啟系統分享並送出成品");
+    } else if (outcome.status === "aborted") {
+      shareSupportNote.className = "sub-note share-note";
+      shareSupportNote.textContent = "已取消分享，可隨時再按「分享成品」或「下載成品」。";
+    } else {
+      shareSupportNote.className = "sub-note share-note is-warn";
+      shareSupportNote.textContent = "未能開啟系統直接分享，請先按「下載成品」再傳送。";
+      announce("未能開啟系統直接分享，請先下載成品再傳送");
+    }
   }
 
   // Event wiring
@@ -3111,7 +3170,7 @@ async function exportGif({
   btnReplay.addEventListener("click", startFromBeginning);
   btnExportMp4.addEventListener("click", () => runExport("mp4"));
   btnExportGif.addEventListener("click", () => runExport("gif"));
-  btnNext.addEventListener("click", handleNextFriend);
+  btnShare.addEventListener("click", handleShareClick);
 
   // Test helper hook (does not expose network/storage; read-only inspection only)
   window.__CHRISTMAS_APP__ = {

@@ -11,6 +11,11 @@ import {
 import { muxH264ToMp4, buildAudioTrackFromSpec } from "../src/mp4Muxer.js";
 import { createGifEncoder, buildChristmasPalette } from "../src/gifEncoder.js";
 import { CHRISTMAS_AUDIO_SPEC } from "../src/christmasAudioAsset.js";
+import {
+  createShareFile,
+  canShareFile,
+  shareExportedFile
+} from "../src/shareUtils.js";
 
 test("nameUtils trims outer spaces and preserves internal spaces, CJK, accents, and HTML characters literally", () => {
   assert.deepEqual(normalizeRecipientName("   "), { raw: "   ", trimmed: "", isEmpty: true });
@@ -116,4 +121,50 @@ test("GitHub Pages docs/index.html matches standalone HTML and includes OG previ
   const ogPng = fs.readFileSync(path.join(rootDir, "docs", "og-preview.png"));
   assert.equal(ogPng.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
   assert.ok(ogPng.length <= 300 * 1024, `og-preview.png too large for messaging previews: ${ogPng.length} bytes`);
+
+  assert.ok(docsHtml.includes('id="btn-share"'), "Missing #btn-share button");
+  assert.ok(!docsHtml.includes('id="btn-next"'), "Removed #btn-next button must not be present");
+  assert.ok(!docsHtml.includes("下一位朋友"), "Removed Next Friend label must not be present");
+});
+
+test("shareUtils creates File, checks Web Share file capability, and handles share/abort/unsupported", async () => {
+  const blob = new Blob([new Uint8Array([1, 2, 3, 4])], { type: "video/mp4" });
+  const file = createShareFile(blob, "Christmas_嘉欣.mp4", "video/mp4");
+  assert.equal(file.name, "Christmas_嘉欣.mp4");
+  assert.equal(file.type, "video/mp4");
+  assert.equal(file.size, 4);
+
+  assert.equal(canShareFile(null, file), false);
+  assert.equal(canShareFile({}, file), false);
+  assert.equal(canShareFile({ share: async () => {}, canShare: () => false }, file), false);
+  assert.equal(canShareFile({ share: async () => {}, canShare: () => { throw new TypeError("bad"); } }, file), false);
+  assert.equal(canShareFile({ share: async () => {}, canShare: ({ files }) => files.length === 1 }, file), true);
+
+  let sharedPayload = null;
+  const okRes = await shareExportedFile(
+    {
+      canShare: () => true,
+      share: async (payload) => { sharedPayload = payload; }
+    },
+    { blob, filename: "Christmas_嘉欣.mp4", mimeType: "video/mp4" }
+  );
+  assert.equal(okRes.status, "shared");
+  assert.equal(sharedPayload.files.length, 1);
+  assert.equal(sharedPayload.files[0].name, "Christmas_嘉欣.mp4");
+  assert.equal(sharedPayload.text, undefined);
+  assert.equal(sharedPayload.url, undefined);
+
+  const abortErr = new Error("User cancelled");
+  abortErr.name = "AbortError";
+  const abortRes = await shareExportedFile(
+    { canShare: () => true, share: async () => { throw abortErr; } },
+    { blob, filename: "Christmas_嘉欣.mp4", mimeType: "video/mp4" }
+  );
+  assert.equal(abortRes.status, "aborted");
+
+  const unsupRes = await shareExportedFile(
+    { canShare: () => false, share: async () => {} },
+    { blob, filename: "Christmas_嘉欣.mp4", mimeType: "video/mp4" }
+  );
+  assert.equal(unsupRes.status, "unsupported");
 });

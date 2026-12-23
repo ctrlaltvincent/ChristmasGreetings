@@ -16,6 +16,7 @@ const moduleFiles = [
   "gifEncoder.js",
   "sceneEngine.js",
   "exporters.js",
+  "shareUtils.js",
   "app.js"
 ];
 

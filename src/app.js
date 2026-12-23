@@ -12,6 +12,7 @@ import {
   renderSceneAt
 } from "./sceneEngine.js";
 import { findSupportedMp4Config, exportMp4, exportGif } from "./exporters.js";
+import { createShareFile, canShareFile, shareExportedFile } from "./shareUtils.js";
 
 (() => {
   "use strict";
@@ -39,7 +40,6 @@ import { findSupportedMp4Config, exportMp4, exportGif } from "./exporters.js";
   const btnExportMp4 = document.getElementById("btn-export-mp4");
   const btnExportGif = document.getElementById("btn-export-gif");
   const mp4SupportNote = document.getElementById("mp4-support-note");
-  const btnNext = document.getElementById("btn-next");
 
   const progressWrap = document.getElementById("progress-wrap");
   const progressText = document.getElementById("progress-text");
@@ -52,6 +52,8 @@ import { findSupportedMp4Config, exportMp4, exportGif } from "./exporters.js";
   const resultFilename = document.getElementById("result-filename");
   const resultMeta = document.getElementById("result-meta");
   const btnDownload = document.getElementById("btn-download");
+  const btnShare = document.getElementById("btn-share");
+  const shareSupportNote = document.getElementById("share-support-note");
 
   const liveAnnouncer = document.getElementById("live-announcer");
 
@@ -75,7 +77,8 @@ import { findSupportedMp4Config, exportMp4, exportGif } from "./exporters.js";
     lastRafTs: 0,
     rafId: 0,
     activeObjectUrl: null,
-    activeExport: null
+    activeExport: null,
+    activeExportBlob: null
   };
 
   function createOffscreenCanvas(w, h) {
@@ -122,6 +125,7 @@ import { findSupportedMp4Config, exportMp4, exportGif } from "./exporters.js";
       state.activeObjectUrl = null;
     }
     state.activeExport = null;
+    state.activeExportBlob = null;
     resultPanel.setAttribute("data-ready", "false");
     resultStatus.className = "sub-note";
     resultStatus.textContent = "尚未匯出成品";
@@ -136,6 +140,9 @@ import { findSupportedMp4Config, exportMp4, exportGif } from "./exporters.js";
     btnDownload.setAttribute("aria-disabled", "true");
     btnDownload.setAttribute("tabindex", "-1");
     btnDownload.textContent = "下載成品";
+    btnShare.disabled = true;
+    shareSupportNote.className = "sub-note share-note";
+    shareSupportNote.textContent = "完成匯出後可直接下載，或於手機按「分享成品」傳送到通訊軟件。";
     progressWrap.classList.remove("is-error-box");
     progressBar.style.width = "0%";
     progressBar.setAttribute("aria-valuenow", "0");
@@ -164,11 +171,11 @@ import { findSupportedMp4Config, exportMp4, exportGif } from "./exporters.js";
     const busy = state.isExporting;
 
     inputName.disabled = busy;
-    btnNext.disabled = busy;
     btnPlay.disabled = busy || !valid;
     btnReplay.disabled = busy || !valid;
     btnExportMp4.disabled = busy || !valid || !state.mp4Supported;
     btnExportGif.disabled = busy || !valid;
+    btnShare.disabled = busy || !state.activeExport || !state.activeExport.canShare;
 
     btnPlay.setAttribute("aria-pressed", String(state.isPlaying));
     if (state.isPlaying) {
@@ -317,11 +324,17 @@ import { findSupportedMp4Config, exportMp4, exportGif } from "./exporters.js";
           });
 
       const filename = revisionTracker.nextFilename(state.trimmedName, format);
+      const mimeType = format === "mp4" ? "video/mp4" : "image/gif";
+      const shareFile = createShareFile(result.blob, filename, mimeType);
+      const canShare = canShareFile(navigator, shareFile);
       const url = URL.createObjectURL(result.blob);
       state.activeObjectUrl = url;
+      state.activeExportBlob = result.blob;
       state.activeExport = {
         format,
         filename,
+        mimeType,
+        canShare,
         size: result.blob.size,
         width: result.width,
         height: result.height,
@@ -358,6 +371,14 @@ import { findSupportedMp4Config, exportMp4, exportGif } from "./exporters.js";
       btnDownload.removeAttribute("aria-disabled");
       btnDownload.setAttribute("tabindex", "0");
       btnDownload.textContent = "下載成品";
+      btnShare.disabled = !canShare;
+      if (canShare) {
+        shareSupportNote.className = "sub-note share-note is-ok";
+        shareSupportNote.textContent = "可按「分享成品」直接傳送到 WhatsApp、LINE 等通訊軟件。";
+      } else {
+        shareSupportNote.className = "sub-note share-note is-warn";
+        shareSupportNote.textContent = "此瀏覽器未支援系統直接分享檔案，請按「下載成品」（手機建議改用 Safari / Chrome 開啟）。";
+      }
       progressBar.style.width = "100%";
       progressBar.setAttribute("aria-valuenow", "100");
       progressText.textContent = `已完成製作：${filename}`;
@@ -381,14 +402,25 @@ import { findSupportedMp4Config, exportMp4, exportGif } from "./exporters.js";
     }
   }
 
-  function handleNextFriend() {
-    if (state.isExporting) return;
-    stopPlayback();
-    invalidateExport();
-    inputName.value = "";
-    applyNameInput({ fromInput: false });
-    inputName.focus();
-    announce("已清除畫面資料，請輸入下一位朋友嘅名或暱稱");
+  async function handleShareClick() {
+    if (state.isExporting || !state.activeExport || !state.activeExportBlob) return;
+    const outcome = await shareExportedFile(navigator, {
+      blob: state.activeExportBlob,
+      filename: state.activeExport.filename,
+      mimeType: state.activeExport.mimeType
+    });
+    if (outcome.status === "shared") {
+      shareSupportNote.className = "sub-note share-note is-ok";
+      shareSupportNote.textContent = "已開啟系統分享並送出成品。";
+      announce("已開啟系統分享並送出成品");
+    } else if (outcome.status === "aborted") {
+      shareSupportNote.className = "sub-note share-note";
+      shareSupportNote.textContent = "已取消分享，可隨時再按「分享成品」或「下載成品」。";
+    } else {
+      shareSupportNote.className = "sub-note share-note is-warn";
+      shareSupportNote.textContent = "未能開啟系統直接分享，請先按「下載成品」再傳送。";
+      announce("未能開啟系統直接分享，請先下載成品再傳送");
+    }
   }
 
   // Event wiring
@@ -410,7 +442,7 @@ import { findSupportedMp4Config, exportMp4, exportGif } from "./exporters.js";
   btnReplay.addEventListener("click", startFromBeginning);
   btnExportMp4.addEventListener("click", () => runExport("mp4"));
   btnExportGif.addEventListener("click", () => runExport("gif"));
-  btnNext.addEventListener("click", handleNextFriend);
+  btnShare.addEventListener("click", handleShareClick);
 
   // Test helper hook (does not expose network/storage; read-only inspection only)
   window.__CHRISTMAS_APP__ = {

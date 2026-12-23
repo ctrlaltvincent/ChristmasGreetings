@@ -163,6 +163,8 @@ async function verifyBrowser(exePath, browserKey, saveSamples) {
   const initState = await evalJs(send, "window.__CHRISTMAS_APP__.getState()");
   assert.equal(initState.mp4Supported, true, `${browserKey} must support offline MP4 VideoEncoder`);
   assert.equal(initState.isPlaying, false, "Must start paused");
+  assert.equal(await evalJs(send, 'document.getElementById("btn-next")'), null, "btn-next must be removed");
+  assert.equal(await evalJs(send, 'document.getElementById("btn-share").disabled'), true, "btn-share starts disabled");
 
   // A2: Companion inputs validation
   await setInput(send, "   ");
@@ -217,6 +219,7 @@ async function verifyBrowser(exePath, browserKey, saveSamples) {
   await setInput(send, "Kelly");
   assert.equal(await evalJs(send, 'document.getElementById("result-panel").getAttribute("data-ready")'), "false");
   assert.equal(await evalJs(send, 'document.getElementById("btn-download").hasAttribute("href")'), false);
+  assert.equal(await evalJs(send, 'document.getElementById("btn-share").disabled'), true);
   const kellyMp4 = await exportBlobBytes(send, "btn-export-mp4");
   assert.equal(kellyMp4.ok, true);
   assert.equal(kellyMp4.filename, "Christmas_Kelly.mp4");
@@ -233,16 +236,11 @@ async function verifyBrowser(exePath, browserKey, saveSamples) {
   assert.equal(abMp4.ok, true);
   assert.equal(abMp4.filename, "Christmas_A_B.mp4");
 
-  // Next friend clears state and focuses input
-  await evalJs(send, 'document.getElementById("btn-next").click()');
-  st = await evalJs(send, "window.__CHRISTMAS_APP__.getState()");
-  assert.equal(st.trimmedName, "");
-  assert.equal(await evalJs(send, 'document.activeElement.id'), "input-name");
-
   // A7: Keyboard focus reachability & prefers-reduced-motion check
   await setInput(send, "嘉欣");
+  assert.equal(await evalJs(send, 'document.getElementById("btn-share").disabled'), true, "btn-share resets to disabled on input");
   const focusIds = await evalJs(send, `(() => {
-    const ids = ["input-name", "btn-play", "btn-replay", "btn-export-mp4", "btn-export-gif", "btn-next"];
+    const ids = ["input-name", "btn-play", "btn-replay", "btn-export-mp4", "btn-export-gif"];
     return ids.every((id) => {
       const el = document.getElementById(id);
       el.focus();
@@ -289,11 +287,56 @@ async function verifyBrowser(exePath, browserKey, saveSamples) {
       fs.writeFileSync(path.join(scratchDir, res.filename), Buffer.from(res.base64, "base64"));
     }
 
-    // Capture full desktop UI after export to inspect column symmetry & button width/footer
+    // Mock mobile Web Share API for MP4 & GIF file sharing + AbortError check
+    await evalJs(send, `(() => {
+      window.__SHARE_CALLS__ = [];
+      window.__SHARE_MODE__ = "ok";
+      navigator.canShare = (data) => Boolean(data && Array.isArray(data.files) && data.files.length === 1);
+      navigator.share = async (data) => {
+        if (window.__SHARE_MODE__ === "abort") {
+          const e = new Error("User cancelled");
+          e.name = "AbortError";
+          throw e;
+        }
+        const f = data.files[0];
+        window.__SHARE_CALLS__.push({ name: f.name, type: f.type, size: f.size });
+      };
+    })()`);
+    await setInput(send, "ALEX");
+    const alexMp4Share = await exportBlobBytes(send, "btn-export-mp4");
+    assert.equal(alexMp4Share.ok, true);
+    assert.equal(await evalJs(send, 'document.getElementById("btn-share").disabled'), false);
+    await evalJs(send, 'document.getElementById("btn-share").click()');
+    await new Promise((r) => setTimeout(r, 80));
+    const shareCalls = await evalJs(send, "window.__SHARE_CALLS__");
+    assert.equal(shareCalls.length, 1);
+    assert.equal(shareCalls[0].name, "Christmas_ALEX.mp4");
+    assert.equal(shareCalls[0].type, "video/mp4");
+    assert.equal(shareCalls[0].size, alexMp4Share.byteLength);
+
+    await evalJs(send, 'window.__SHARE_MODE__ = "abort"');
+    await evalJs(send, 'document.getElementById("btn-share").click()');
+    await new Promise((r) => setTimeout(r, 80));
+    assert.ok((await evalJs(send, 'document.getElementById("share-support-note").textContent')).includes("已取消分享"));
+
+    // Unsupported in-app browser fallback keeps download enabled and guides user
+    await evalJs(send, 'navigator.canShare = () => false;');
+    await setInput(send, "ALEX");
+    const alexGifUnsup = await exportBlobBytes(send, "btn-export-gif");
+    assert.equal(alexGifUnsup.ok, true);
+    assert.equal(await evalJs(send, 'document.getElementById("btn-share").disabled'), true);
+    assert.equal(await evalJs(send, 'document.getElementById("btn-download").hasAttribute("href")'), true);
+    assert.ok((await evalJs(send, 'document.getElementById("share-support-note").textContent')).includes("Safari / Chrome"));
+
+    // Restore supported share state for final screenshot
+    await evalJs(send, 'navigator.canShare = (data) => Boolean(data && Array.isArray(data.files) && data.files.length === 1);');
     await setInput(send, "ALEX");
     await exportBlobBytes(send, "btn-export-mp4");
+
+    // Capture full desktop UI after export to inspect column symmetry & button width/footer
     const uiCheck = await evalJs(send, `(() => {
       const dl = document.getElementById("btn-download");
+      const sh = document.getElementById("btn-share");
       const mp4 = document.getElementById("btn-export-mp4");
       const footer = document.querySelector(".app-footer");
       const guide = document.querySelector(".guide-list");
@@ -304,7 +347,9 @@ async function verifyBrowser(exePath, browserKey, saveSamples) {
         sub: document.querySelector(".app-subtitle").textContent.trim(),
         hasGuide: Boolean(guide),
         dlText: dl.textContent.trim(),
+        shText: sh.textContent.trim(),
         dlWidth: dl.getBoundingClientRect().width,
+        shWidth: sh.getBoundingClientRect().width,
         mp4Width: mp4.getBoundingClientRect().width,
         footerText: footer ? footer.textContent.trim() : "",
         footerAlign: footer ? getComputedStyle(footer).textAlign : "",
@@ -316,7 +361,8 @@ async function verifyBrowser(exePath, browserKey, saveSamples) {
     assert.equal(uiCheck.sub, "ASCII 聖誕樹逐層亮起，打開信封送上朋友名字同「Merry Christmas」");
     assert.equal(uiCheck.hasGuide, false);
     assert.equal(uiCheck.dlText, "下載成品");
-    assert.ok(Math.abs(uiCheck.dlWidth - uiCheck.mp4Width) <= 2, `width mismatch: ${uiCheck.dlWidth} vs ${uiCheck.mp4Width}`);
+    assert.equal(uiCheck.shText, "分享成品");
+    assert.ok(Math.abs(uiCheck.dlWidth - uiCheck.shWidth) <= 2, `button width mismatch: ${uiCheck.dlWidth} vs ${uiCheck.shWidth}`);
     assert.equal(uiCheck.footerText, "BY: CTRL.ALT.VINCENT");
     assert.equal(uiCheck.footerAlign, "left");
     assert.ok(Math.abs(uiCheck.leftH - uiCheck.rightH) <= 2, `Columns misaligned: ${uiCheck.leftH} vs ${uiCheck.rightH}`);
