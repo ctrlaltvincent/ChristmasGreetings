@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>聖誕祝福動畫製作器</title>
+  <meta name="description" content="輸入朋友名字，製作有 ASCII 聖誕樹同自動拆信嘅 11 秒賀卡。下載有聲 MP4 後可以經 WhatsApp 傳送。" />
+  <meta name="theme-color" content="#040916" />
+  <link rel="canonical" href="https://ctrlaltvincent.github.io/ChristmasGreetings/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23040916'/%3E%3Cpolygon points='32,6 35,14 43,14 37,19 39,27 32,22 25,27 27,19 21,14 29,14' fill='%23ffd166'/%3E%3Cpolygon points='32,18 46,35 38,35 50,49 14,49 26,35 18,35' fill='%2310af75'/%3E%3Crect x='28' y='49' width='8' height='8' rx='1' fill='%238c5a32'/%3E%3C/svg%3E" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="zh_HK" />
+  <meta property="og:site_name" content="聖誕祝福動畫製作器" />
+  <meta property="og:title" content="聖誕祝福動畫製作器" />
+  <meta property="og:description" content="ASCII 聖誕樹逐層亮起，信封打開顯示朋友名字同「Merry Christmas」。匯出有聲 MP4 或循環 GIF。" />
+  <meta property="og:url" content="https://ctrlaltvincent.github.io/ChristmasGreetings/" />
+  <meta property="og:image" content="https://ctrlaltvincent.github.io/ChristmasGreetings/og-preview.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="聖誕祝福動畫製作器預覽，包含 ASCII 聖誕樹和個人化賀卡" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="聖誕祝福動畫製作器" />
+  <meta name="twitter:description" content="ASCII 聖誕樹逐層亮起，打開信封送上朋友名字同「Merry Christmas」。支援即時匯出 MP4 及循環 GIF。" />
+  <meta name="twitter:image" content="https://ctrlaltvincent.github.io/ChristmasGreetings/og-preview.png" />
+  <style>
+    :root {
+      --bg-top: #040916;
+      --bg-bot: #0c1b3a;
+      --card-bg: rgba(10, 22, 48, 0.86);
+      --card-border: rgba(148, 197, 255, 0.24);
+      --text-main: #f0f6ff;
+      --text-muted: #a6c0e4;
+      --gold: #ffd166;
+      --ivory: #fff7e6;
+      --focus: #72efdd;
+      --ok: #5be49b;
+      --warn: #ffd166;
+      --err: #ff6b81;
+      --btn-bg: rgba(24, 48, 92, 0.9);
+      --btn-hover: rgba(38, 72, 134, 0.98);
+      --primary-bg: linear-gradient(135deg, #d99b26, #ffd166);
+      --primary-text: #10192b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bot) 100%);
+      color: var(--text-main);
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", "Segoe UI", system-ui, sans-serif;
+      line-height: 1.5;
+    }
+
+    .app-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 18px 18px 24px;
+    }
+
+    .app-header {
+      margin-bottom: 16px;
+    }
+
+    .app-title {
+      margin: 0 0 4px;
+      font-size: clamp(1.25rem, 2.2vw, 1.65rem);
+      color: var(--gold);
+      letter-spacing: 0.02em;
+    }
+
+    .app-subtitle {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.94rem;
+    }
+
+    .layout-grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 530px) minmax(280px, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 860px) {
+      .layout-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      height: 100%;
+    }
+
+    .panel {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .col-stack > .panel:last-child {
+      flex: 1 1 auto;
+    }
+
+    .stage-wrap {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      height: 100%;
+    }
+
+    .canvas-frame {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 209, 102, 0.25);
+      background: #030814;
+    }
+
+    #preview-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .stage-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .readout {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(155, 184, 224, 0.22);
+      color: var(--text-main);
+      font-size: 0.82rem;
+    }
+
+    .field-label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--ivory);
+    }
+
+    .name-input {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(155, 184, 224, 0.4);
+      background: rgba(5, 12, 28, 0.9);
+      color: var(--text-main);
+      font-size: 1.04rem;
+      font-family: inherit;
+    }
+
+    .name-input:focus-visible,
+    .btn:focus-visible,
+    .download-link:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .feedback-msg {
+      margin: 7px 0 0;
+      font-size: 0.89rem;
+      min-height: 1.4em;
+    }
+
+    .is-ok { color: var(--ok); }
+    .is-warn { color: var(--warn); }
+    .is-error { color: var(--err); font-weight: 600; }
+
+    .target-banner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(255, 209, 102, 0.1);
+      border: 1px solid rgba(255, 209, 102, 0.3);
+      margin-bottom: 10px;
+      font-size: 0.91rem;
+    }
+
+    .export-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .export-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .btn,
+    .download-link {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(155, 184, 224, 0.34);
+      background: var(--btn-bg);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background-color 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled),
+    .download-link:not([aria-disabled="true"]):hover {
+      background: var(--btn-hover);
+    }
+
+    .btn:active:not(:disabled),
+    .download-link:not([aria-disabled="true"]):active {
+      transform: scale(0.985);
+    }
+
+    .btn:disabled,
+    .download-link[aria-disabled="true"] {
+      opacity: 0.45;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .btn-primary {
+      background: var(--primary-bg);
+      color: var(--primary-text);
+      border-color: rgba(255, 232, 160, 0.85);
+    }
+
+    .btn-primary:hover:not(:disabled),
+    .download-link.btn-primary:not([aria-disabled="true"]):hover {
+      background: linear-gradient(135deg, #e7a92f, #ffe08a);
+    }
+
+    .btn-next {
+      background: rgba(20, 42, 74, 0.72);
+      border-style: dashed;
+    }
+
+    .sub-note {
+      margin: 0;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+    }
+
+    .progress-box {
+      margin-top: 9px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(5, 14, 34, 0.85);
+      border: 1px solid rgba(148, 197, 255, 0.25);
+      min-height: 52px;
+    }
+
+    .progress-box.is-error-box {
+      background: rgba(255, 77, 109, 0.14);
+      border-color: rgba(255, 107, 129, 0.55);
+      color: #ffdbe2;
+    }
+
+    .progress-text {
+      font-size: 0.87rem;
+      min-height: 2.8em;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      margin-top: 5px;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #ffd166, #72efdd);
+      transition: width 0.08s linear;
+    }
+
+    .result-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      transition: border-color 0.2s ease;
+    }
+
+    .result-card[data-ready="true"] {
+      border-color: rgba(91, 228, 155, 0.55);
+    }
+
+    .result-header {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      min-height: 3.1em;
+    }
+
+    .result-body {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+
+    @media (max-width: 560px) {
+      .result-body {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .result-media-wrap {
+      width: 120px;
+      height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #030814;
+      border-radius: 10px;
+      padding: 5px;
+      border: 1px solid rgba(148, 197, 255, 0.2);
+      overflow: hidden;
+      margin: 0 auto;
+    }
+
+    .result-placeholder {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.80rem;
+      padding: 0 6px;
+    }
+
+    .result-media {
+      width: 100%;
+      height: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 6px;
+      display: block;
+      object-fit: contain;
+    }
+
+    .result-details {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .file-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 0.87rem;
+      min-height: 3.0em;
+    }
+
+    .file-name-code {
+      font-family: "Cascadia Mono", "Consolas", monospace;
+      color: var(--gold);
+      word-break: break-all;
+      font-weight: 700;
+    }
+
+    #btn-download {
+      width: 100%;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .next-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .app-footer {
+      margin-top: 14px;
+      text-align: left;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="app-header">
+      <h1 class="app-title">聖誕祝福動畫製作器</h1>
+      <p class="app-subtitle">ASCII 聖誕樹逐層亮起，打開信封送上朋友名字同「Merry Christmas」</p>
+    </header>
+
+    <div class="layout-grid">
+      <div class="col-stack">
+        <section class="panel stage-wrap" aria-label="動畫預覽舞台">
+          <div class="canvas-frame">
+            <canvas id="preview-canvas" width="720" height="720" role="img" aria-label="聖誕樹同信封賀卡動畫預覽"></canvas>
+          </div>
+
+          <div class="stage-toolbar" role="toolbar" aria-label="預覽播放控制">
+            <div class="btn-row">
+              <button id="btn-play" class="btn" type="button" aria-pressed="false" aria-label="播放預覽">
+                <span id="icon-play" aria-hidden="true">▶</span>
+                <span id="label-play">播放預覽</span>
+              </button>
+              <button id="btn-replay" class="btn" type="button" aria-label="由頭重播">
+                <span aria-hidden="true">↺</span>
+                <span>由頭重播</span>
+              </button>
+            </div>
+            <div class="readout">
+              <span id="time-readout" class="pill">6.7 秒 / 11.0 秒</span>
+              <span id="phase-readout" class="pill">聖誕樹預覽</span>
+            </div>
+          </div>
+
+          <p id="reduced-motion-hint" class="sub-note" hidden>
+            已啟用「減少動態效果」。輸入名字後會顯示靜態賀卡，需要時可按「播放預覽」。
+          </p>
+        </section>
+      </div>
+
+      <section class="col-stack" aria-label="輸入與匯出設定">
+        <div class="panel">
+          <label class="field-label" for="input-name">朋友嘅名或暱稱</label>
+          <input
+            id="input-name"
+            class="name-input"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="例如：嘉欣、Alex、Zoë Chan"
+          />
+          <p id="name-feedback" class="feedback-msg is-warn" role="status" aria-live="polite">
+            請輸入朋友嘅名或暱稱。
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="target-banner">
+            <strong id="target-name-badge">未輸入對象</strong>
+            <span class="sub-note">由雪夜開場匯出</span>
+          </div>
+
+          <div class="export-grid">
+            <div class="export-item">
+              <button id="btn-export-mp4" class="btn btn-primary" type="button">
+                匯出 MP4 短片
+              </button>
+              <p id="mp4-support-note" class="sub-note">
+                720×720 · 11 秒配樂 · 24 fps · WhatsApp 影片
+              </p>
+            </div>
+
+            <div class="export-item">
+              <button id="btn-export-gif" class="btn" type="button">
+                匯出循環 GIF
+              </button>
+              <p class="sub-note">
+                480×480 · 20 fps · 11 秒無聲循環
+              </p>
+            </div>
+          </div>
+
+          <div id="progress-wrap" class="progress-box">
+            <div id="progress-text" class="progress-text" role="status" aria-live="polite">待命中：輸入名字後按上方按鈕開始匯出。</div>
+            <div class="progress-track">
+              <div id="progress-bar" class="progress-fill" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+            </div>
+          </div>
+          <div id="export-error" class="sr-only" role="alert" hidden></div>
+        </div>
+
+        <div id="result-panel" class="panel result-card" data-ready="false">
+          <div class="result-header">
+            <strong style="font-size:0.95rem;color:var(--ivory);">成品預覽及下載區</strong>
+            <span id="result-status" class="sub-note" role="status" aria-live="polite">尚未匯出成品</span>
+          </div>
+          <div class="result-body">
+            <div id="result-media-wrap" class="result-media-wrap">
+              <span class="result-placeholder">完成匯出後會喺呢度顯示成品</span>
+            </div>
+            <div class="result-details">
+              <div class="file-info">
+                <span id="result-filename" class="file-name-code">檔名：—</span>
+                <span id="result-meta" class="sub-note">完成匯出後顯示格式與大小</span>
+              </div>
+            </div>
+          </div>
+          <a id="btn-download" class="download-link btn-primary" aria-disabled="true" tabindex="-1">下載成品</a>
+        </div>
+
+        <div class="panel next-card">
+          <button id="btn-next" class="btn btn-next" type="button">下一位朋友</button>
+          <span class="sub-note">按「下一位朋友」會清除畫面上嘅資料，已下載檔案仍會保留。</span>
+        </div>
+      </section>
+    </div>
+
+    <footer class="app-footer">BY: CTRL.ALT.VINCENT</footer>
+
+    <div id="live-announcer" class="sr-only" aria-live="polite"></div>
+  </main>
+
+  <script>
+    /* __INLINED_APP_BUNDLE__ */
+  </script>
+</body>
+</html>

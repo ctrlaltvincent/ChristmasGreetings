@@ -1,0 +1,7 @@
+.DS_Store
+Thumbs.db
+node_modules/
+*.log
+samples/
+ChristmasGreetings_Rev00.html
+ChristmasGreetings_Rev01.html
