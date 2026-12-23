@@ -373,6 +373,25 @@ async function verifyBrowser(exePath, browserKey, saveSamples) {
     const fullShot = await send("Page.captureScreenshot", { format: "png" });
     fs.writeFileSync(path.join(scratchDir, "ui_desktop_symmetrical.png"), Buffer.from(fullShot.data, "base64"));
 
+    // Mobile viewport check (390x844): 2x preview box (240x240) and zero horizontal overflow
+    await send("Emulation.setDeviceMetricsOverride", {
+      width: 390, height: 844, deviceScaleFactor: 2, mobile: true
+    });
+    await new Promise((r) => setTimeout(r, 200));
+    const mobileCheck = await evalJs(send, `(() => {
+      const wrap = document.getElementById("result-media-wrap").getBoundingClientRect();
+      return {
+        overflowX: document.documentElement.scrollWidth > window.innerWidth,
+        wrapWidth: Math.round(wrap.width),
+        wrapHeight: Math.round(wrap.height)
+      };
+    })()`);
+    assert.equal(mobileCheck.overflowX, false, "No horizontal overflow on 390px mobile");
+    assert.equal(mobileCheck.wrapWidth, 240, `Expected mobile preview width 240, got ${mobileCheck.wrapWidth}`);
+    assert.equal(mobileCheck.wrapHeight, 240, `Expected mobile preview height 240, got ${mobileCheck.wrapHeight}`);
+    const mobileShot = await send("Page.captureScreenshot", { format: "png" });
+    fs.writeFileSync(path.join(scratchDir, "ui_mobile_390.png"), Buffer.from(mobileShot.data, "base64"));
+
     // A7: 200% zoom viewport check (640x450 logical viewport representing 200% zoom on 1280x900)
     await setInput(send, "嘉欣");
     await send("Emulation.setDeviceMetricsOverride", {
