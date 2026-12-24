@@ -125,6 +125,8 @@ test("GitHub Pages docs/index.html matches standalone HTML and includes OG previ
   assert.ok(docsHtml.includes('id="btn-share"'), "Missing #btn-share button");
   assert.ok(!docsHtml.includes('id="btn-next"'), "Removed #btn-next button must not be present");
   assert.ok(!docsHtml.includes("下一位朋友"), "Removed Next Friend label must not be present");
+  assert.ok(!docsHtml.includes('id="reduced-motion-hint"'), "Removed #reduced-motion-hint element must not be present");
+  assert.ok(!docsHtml.includes("已啟用「減少動態效果」"), "Removed reduced-motion hint text must not be present");
 });
 
 test("shareUtils creates File, checks Web Share file capability, and handles share/abort/unsupported", async () => {

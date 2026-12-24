@@ -502,10 +502,6 @@
               <span id="phase-readout" class="pill">聖誕樹預覽</span>
             </div>
           </div>
-
-          <p id="reduced-motion-hint" class="sub-note" hidden>
-            已啟用「減少動態效果」。輸入名字後會顯示靜態賀卡，需要時可按「播放預覽」。
-          </p>
         </section>
       </div>
 
@@ -608,7 +604,8 @@ function normalizeRecipientName(raw) {
   };
 }
 
-const RESERVED_WINDOWS_NAMES = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;function sanitizeFilenamePart(displayName) {
+const RESERVED_WINDOWS_NAMES = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
+function sanitizeFilenamePart(displayName) {
   const { trimmed } = normalizeRecipientName(displayName);
   if (!trimmed) return "Friend";
 
@@ -634,7 +631,8 @@ const RESERVED_WINDOWS_NAMES = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
   }
 
   return safe;
-}function createRevisionTracker() {
+}
+function createRevisionTracker() {
   const counts = new Map();
 
   function makeKey(displayName, ext) {
@@ -671,7 +669,8 @@ const RESERVED_WINDOWS_NAMES = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
 
 // === christmasAudioAsset.js ===
 // Fresh 11.000s Christmas celesta/music-box instrumental generated via ComfyUI YuE2 (seed 20261223).
-// 48 kHz stereo, 11 seconds (528,000 samples). The MP4 edit list removes the AAC encoder's 1024-sample priming.const CHRISTMAS_AUDIO_SPEC = {
+// 48 kHz stereo, 11 seconds (528,000 samples). The MP4 edit list removes the AAC encoder's 1024-sample priming.
+const CHRISTMAS_AUDIO_SPEC = {
   sampleRate: 48000,
   channels: 2,
   frameSamples: 1024,
@@ -735,7 +734,8 @@ const IDENTITY_MATRIX = new Uint8Array([
   ...u32(0x00010000), 0, 0, 0, 0, 0, 0, 0, 0,
   0, 0, 0, 0, ...u32(0x00010000), 0, 0, 0, 0,
   0, 0, 0, 0, 0, 0, 0, 0, ...u32(0x40000000)
-]);function decodeBase64Bytes(b64) {
+]);
+function decodeBase64Bytes(b64) {
   if (typeof atob === "function") {
     const bin = atob(b64);
     const out = new Uint8Array(bin.length);
@@ -743,7 +743,8 @@ const IDENTITY_MATRIX = new Uint8Array([
     return out;
   }
   return new Uint8Array(Buffer.from(b64, "base64"));
-}function buildAudioTrackFromSpec(spec) {
+}
+function buildAudioTrackFromSpec(spec) {
   return {
     sampleRate: spec.sampleRate,
     channels: spec.channels,
@@ -754,7 +755,8 @@ const IDENTITY_MATRIX = new Uint8Array([
     frameSizes: spec.frameSizes,
     aacData: decodeBase64Bytes(spec.aacDataBase64)
   };
-}function muxH264ToMp4({
+}
+function muxH264ToMp4({
   width,
   height,
   fps = 24,
@@ -1056,7 +1058,8 @@ function addRamp(palette, colors, steps) {
       lerp(c0[2], c1[2], frac)
     ]);
   }
-}function buildChristmasPalette() {
+}
+function buildChristmasPalette() {
   const pal = [];
 
   // Exact key scene colors first (16)
@@ -1238,7 +1241,8 @@ function writeSubBlocks(out, data) {
     off += chunk;
   }
   out.push(0); // block terminator
-}function createGifEncoder({ width, height, delayMs = 50 }) {
+}
+function createGifEncoder({ width, height, delayMs = 50 }) {
   const palette = buildChristmasPalette();
   const lut = buildRgbLut(palette);
   const delayCs = Math.max(1, Math.round(delayMs / 10)); // GIF uses 1/100s units
@@ -1344,7 +1348,19 @@ function writeSubBlocks(out, data) {
 
 // === sceneEngine.js ===
 // ASCII tree growth and automatic envelope reveal.
-// Shared identically by live preview, 720x720 MP4 exporter, and 480x480 GIF exporter.const DURATION_SEC = 11;const MP4_SIZE = 720;const MP4_FPS = 24;const MP4_FRAMES = DURATION_SEC * MP4_FPS;const GIF_SIZE = 480;const GIF_FPS = 20;const GIF_FRAMES = DURATION_SEC * GIF_FPS;const STILL_INSPECT_SEC = 9.0;const STILL_TREE_SEC = 6.7;const MONO_FONT = "'Cascadia Mono', 'Consolas', 'Courier New', monospace";const NAME_FONT_FAMILY = "'Noto Sans TC', 'Microsoft JhengHei', 'PingFang TC', 'Segoe UI', system-ui, sans-serif";const GREETING_SCRIPT_FONT = "'Brush Script MT', 'Segoe Script', 'Lucida Handwriting', 'Gabriola', cursive";
+// Shared identically by live preview, 720x720 MP4 exporter, and 480x480 GIF exporter.
+const DURATION_SEC = 11;
+const MP4_SIZE = 720;
+const MP4_FPS = 24;
+const MP4_FRAMES = DURATION_SEC * MP4_FPS;
+const GIF_SIZE = 480;
+const GIF_FPS = 20;
+const GIF_FRAMES = DURATION_SEC * GIF_FPS;
+const STILL_INSPECT_SEC = 9.0;
+const STILL_TREE_SEC = 6.7;
+const MONO_FONT = "'Cascadia Mono', 'Consolas', 'Courier New', monospace";
+const NAME_FONT_FAMILY = "'Noto Sans TC', 'Microsoft JhengHei', 'PingFang TC', 'Segoe UI', system-ui, sans-serif";
+const GREETING_SCRIPT_FONT = "'Brush Script MT', 'Segoe Script', 'Lucida Handwriting', 'Gabriola', cursive";
 
 // Safe margins & layout ratios
 const TREE_TOP_RATIO = 0.089;
@@ -1376,22 +1392,28 @@ const ORNAMENT_COLORS = [
   { rgb: [255, 81, 102], hex: "#ff5166", glow: "rgba(255, 81, 102, 0.58)" },
   { rgb: [95, 202, 255], hex: "#5fcaff", glow: "rgba(95, 202, 255, 0.58)" },
   { rgb: [255, 114, 140], hex: "#ff728c", glow: "rgba(255, 114, 140, 0.58)" }
-];function createRng(seed) {
+];
+function createRng(seed) {
   let s = seed >>> 0;
   return () => {
     s = (s * 1664525 + 1013904223) >>> 0;
     return s / 4294967296;
   };
-}function clamp(v, lo, hi) {
+}
+function clamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;
-}function smoothstep(edge0, edge1, x) {
+}
+function smoothstep(edge0, edge1, x) {
   const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
   return t * t * (3 - 2 * t);
-}function lerp(a, b, t) {
+}
+function lerp(a, b, t) {
   return a + (b - a) * t;
-}function computeRotationAngle(timeSec) {
+}
+function computeRotationAngle(timeSec) {
   return 0.6 + timeSec * 14 * Math.PI / 180;
-}function computePhaseWeights(timeSec, mode = "mp4") {
+}
+function computePhaseWeights(timeSec, mode = "mp4") {
   const t = clamp(timeSec, 0, DURATION_SEC);
   let phase = "snow";
   if (t >= 8.2) phase = "greeting";
@@ -1414,7 +1436,8 @@ const ORNAMENT_COLORS = [
 
 function boughEdgeOffset(a, t) {
   return t * t * (0.014 * Math.cos(9 * a) + 0.007 * Math.sin(15 * a) + 0.005 * Math.cos(5 * a));
-}function buildTreeParticles() {
+}
+function buildTreeParticles() {
   const rng = createRng(20261221);
   const points = [];
   let idCounter = 0;
@@ -1551,7 +1574,8 @@ function boughEdgeOffset(a, t) {
   }
 
   return points;
-}function buildSnowflakes() {
+}
+function buildSnowflakes() {
   const rng = createRng(994411);
   const glyphs = ["*", "·", "+", "•", "❄"];
   const flakes = [];
@@ -1570,7 +1594,8 @@ function boughEdgeOffset(a, t) {
     });
   }
   return flakes;
-}function projectTreePoint(p, angle, size) {
+}
+function projectTreePoint(p, angle, size) {
   const theta = p.theta + angle;
   const sinB = Math.sin(theta);
   const depthNorm = Math.cos(theta);
@@ -1646,7 +1671,8 @@ function getTreePointStyle(p, depthNorm, sinB, timeSec, canonicalFontPx) {
     isOrnament: true,
     visible: true
   };
-}function buildNamePlan(trimmedName, createCanvasFn) {
+}
+function buildNamePlan(trimmedName, createCanvasFn) {
   if (!trimmedName) return { valid: false, reason: "empty" };
 
   const ctx = createCanvasFn(1, 1).getContext("2d");
@@ -1915,7 +1941,8 @@ function getGreetingAsciiMatrices(ctx) {
     })
   };
   return cachedGreetingMatrices;
-}function drawStaticBackground(ctx, size) {
+}
+function drawStaticBackground(ctx, size) {
   ctx.clearRect(0, 0, size, size);
 
   const skyGrad = ctx.createLinearGradient(0, 0, 0, size);
@@ -2450,7 +2477,8 @@ function drawEnvelope(ctx, size, weights, plan) {
     drawAsciiWaxSeal(ctx, 0, tip - 4, Math.max(0, 1 - flap));
   }
   ctx.restore();
-}function renderSceneAt({ ctx, bgCanvas, size, timeSec, mode, particles, snowflakes, namePlan }) {
+}
+function renderSceneAt({ ctx, bgCanvas, size, timeSec, mode, particles, snowflakes, namePlan }) {
   const weights = computePhaseWeights(timeSec, mode);
   const scale = size / MP4_SIZE;
   const angle = computeRotationAngle(timeSec);
@@ -2515,7 +2543,8 @@ function withTimeout(promise, ms, label) {
     promise,
     new Promise((_, reject) => setTimeout(() => reject(new Error(`${label} timeout`)), ms))
   ]);
-}async function findSupportedMp4Config() {
+}
+async function findSupportedMp4Config() {
   if (typeof VideoEncoder === "undefined" || typeof VideoFrame === "undefined") {
     return null;
   }
@@ -2539,7 +2568,8 @@ function withTimeout(promise, ms, label) {
     }
   }
   return null;
-}async function exportMp4({
+}
+async function exportMp4({
   particles,
   snowflakes,
   namePlan,
@@ -2648,7 +2678,8 @@ function withTimeout(promise, ms, label) {
     fps: MP4_FPS,
     frameCount: MP4_FRAMES
   };
-}async function exportGif({
+}
+async function exportGif({
   particles,
   snowflakes,
   namePlan,
@@ -2712,16 +2743,14 @@ function withTimeout(promise, ms, label) {
 // === shareUtils.js ===
 /**
  * Build a File object suitable for navigator.share({ files: [...] }).
- */
-function createShareFile(blob, filename, mimeType) {
+ */function createShareFile(blob, filename, mimeType) {
   if (!blob || typeof File !== "function") return null;
   return new File([blob], filename, { type: mimeType });
 }
 
 /**
  * Check whether the host browser supports Web Share API file sharing for the given File.
- */
-function canShareFile(nav, file) {
+ */function canShareFile(nav, file) {
   if (!nav || typeof nav.share !== "function" || !file) {
     return false;
   }
@@ -2738,8 +2767,7 @@ function canShareFile(nav, file) {
 /**
  * Share an exported MP4/GIF File directly via the OS share sheet (no extra text/url
  * fields so mobile messaging apps receive the media file attachment reliably).
- */
-async function shareExportedFile(nav, { blob, filename, mimeType }) {
+ */async function shareExportedFile(nav, { blob, filename, mimeType }) {
   const file = createShareFile(blob, filename, mimeType);
   if (!canShareFile(nav, file)) {
     return { status: "unsupported" };
@@ -2773,7 +2801,6 @@ async function shareExportedFile(nav, { blob, filename, mimeType }) {
   const inputName = document.getElementById("input-name");
   const nameFeedback = document.getElementById("name-feedback");
   const targetNameBadge = document.getElementById("target-name-badge");
-  const reducedMotionHint = document.getElementById("reduced-motion-hint");
 
   const btnPlay = document.getElementById("btn-play");
   const labelPlay = document.getElementById("label-play");
@@ -2805,10 +2832,6 @@ async function shareExportedFile(nav, { blob, filename, mimeType }) {
   const particles = buildTreeParticles();
   const snowflakes = buildSnowflakes();
   const revisionTracker = createRevisionTracker();
-
-  const prefersReducedMotion = Boolean(
-    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
 
   const state = {
     trimmedName: "",
@@ -3219,9 +3242,6 @@ async function shareExportedFile(nav, { blob, filename, mimeType }) {
 
   // Initial check for offline H.264 WebCodecs availability
   (async () => {
-    if (prefersReducedMotion) {
-      reducedMotionHint.hidden = false;
-    }
     applyNameInput({ fromInput: false });
     const supported = await findSupportedMp4Config();
     state.mp4Supported = Boolean(supported);

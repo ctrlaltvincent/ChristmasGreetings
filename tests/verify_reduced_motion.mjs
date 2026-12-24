@@ -54,14 +54,14 @@ await new Promise((r) => setTimeout(r, 800));
 const res = await send("Runtime.evaluate", {
   expression: `JSON.stringify({
     reducedMatch: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-    hintHidden: document.getElementById('reduced-motion-hint').hidden,
+    hintPresent: Boolean(document.getElementById('reduced-motion-hint')),
     isPlaying: window.__CHRISTMAS_APP__.getState().isPlaying
   })`,
   returnByValue: true
 });
 const data = JSON.parse(res.result.value);
 assert.equal(data.reducedMatch, true);
-assert.equal(data.hintHidden, false);
+assert.equal(data.hintPresent, false);
 assert.equal(data.isPlaying, false);
 console.log("REDUCED_MOTION_PASS", data);
 

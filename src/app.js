@@ -28,7 +28,6 @@ import { createShareFile, canShareFile, shareExportedFile } from "./shareUtils.j
   const inputName = document.getElementById("input-name");
   const nameFeedback = document.getElementById("name-feedback");
   const targetNameBadge = document.getElementById("target-name-badge");
-  const reducedMotionHint = document.getElementById("reduced-motion-hint");
 
   const btnPlay = document.getElementById("btn-play");
   const labelPlay = document.getElementById("label-play");
@@ -60,10 +59,6 @@ import { createShareFile, canShareFile, shareExportedFile } from "./shareUtils.j
   const particles = buildTreeParticles();
   const snowflakes = buildSnowflakes();
   const revisionTracker = createRevisionTracker();
-
-  const prefersReducedMotion = Boolean(
-    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
 
   const state = {
     trimmedName: "",
@@ -474,9 +469,6 @@ import { createShareFile, canShareFile, shareExportedFile } from "./shareUtils.j
 
   // Initial check for offline H.264 WebCodecs availability
   (async () => {
-    if (prefersReducedMotion) {
-      reducedMotionHint.hidden = false;
-    }
     applyNameInput({ fromInput: false });
     const supported = await findSupportedMp4Config();
     state.mp4Supported = Boolean(supported);
